@@ -43,13 +43,15 @@ The server stops by itself 15 minutes after the window is closed.
 - **Today** - start the daily mini test (10, 20 or 30 questions covering every N2 language-knowledge and reading section).
 - **Review** - after a test, every mistake is explained: furigana, translation, why each choice is right or wrong, and every vocabulary word and grammar pattern with an example sentence.
   Press **+ Deck** next to words you don't know, or add all words from your mistakes at once.
+  Right is marked ○ on ink and wrong × on red, here and on the Good and Again buttons in Study.
 - **Deck** - list of saved words with their current predicted recall, search and filters, and review settings.
   **By group** shows related words together (school, work, feelings, ...; verbs with no clear subject under 動詞I / 動詞II / 動詞III), 10 per group in romaji order.
   New cards are introduced one group at a time; when reviews come back is still decided by the forgetting curve.
 - **Study** - Anki-style flashcards. Keys: Space shows the answer, 1-4 rate Again / Hard / Good / Easy.
 - **Dark mode** - the button at the top right cycles between matching Windows (its light or dark app mode), light and dark.
   The choice is remembered.
-  Dark mode is the same manga page inverted: ink-black paper, grey panels and cream lines.
+  Light mode looks like a manga page: cream paper, white panels with thick ink frames, and red as the one accent.
+  Dark mode is the same page inverted: ink-black paper, grey panels and cream lines.
 
 - **Official practice tests** - the two free official N2 workbooks from jlpt.jp (2012 and 2018), as full mock tests in the original order with the official time limits, including listening with the official audio.
 
