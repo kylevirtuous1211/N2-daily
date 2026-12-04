@@ -498,6 +498,11 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
 .passage-image .official-image { border: none; }
 .test-toolbar .progress-dots { flex: 1; min-width: 0; }
 
+@media (max-width: 720px) {
+  .deck-table th:nth-child(4), .deck-table th:nth-child(5),
+  .deck-table td:nth-child(4), .deck-table td:nth-child(5) { display: none; }
+}
+
 @media (max-width: 640px) {
   .topbar { gap: 8px; padding: 8px 12px; }
   .brand span { display: none; }
@@ -507,9 +512,7 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
   .page { padding: 22px 14px 48px; }
   :root { --card-pad-y: 20px; --card-pad-x: 18px; }
   .deck-head { flex-direction: column; }
-  .deck-table th:nth-child(4), .deck-table th:nth-child(5),
-  .deck-table td:nth-child(4), .deck-table td:nth-child(5) { display: none; }
-  .history-table .memory { min-width: 0; }
+  .history-table .memory { min-width: 0; white-space: nowrap; }
   .history-table .meter { display: none; }
   .history-table th:nth-child(4), .history-table td:nth-child(4) { display: none; }
 }
