@@ -2,6 +2,10 @@
 
 A local, offline JLPT N2 practice app: a daily mini mock test, a very detailed mistake review, and a spaced-repetition vocabulary deck.
 
+![N2 Daily in light mode (Today) and dark mode (a test review)](assets/readme-figure.png)
+
+*Today in light mode and a test review in dark mode, with demo data from the built-in question bank.*
+
 ## Requirements
 
 - Windows 10 or 11.
@@ -45,6 +49,7 @@ The server stops by itself 15 minutes after the window is closed.
 - **Study** - Anki-style flashcards. Keys: Space shows the answer, 1-4 rate Again / Hard / Good / Easy.
 - **Dark mode** - the button at the top right cycles between matching Windows (its light or dark app mode), light and dark.
   The choice is remembered.
+  Dark mode is the same manga page inverted: ink-black paper, grey panels and cream lines.
 
 - **Official practice tests** - the two free official N2 workbooks from jlpt.jp (2012 and 2018), as full mock tests in the original order with the official time limits, including listening with the official audio.
 
@@ -88,6 +93,8 @@ The app uses only the Python standard library and plain JavaScript; there is not
   The word list `content/wordlists/n2_waller.csv` is Jonathan Waller's JLPT N2 list (CC BY, http://www.tanos.co.uk/jlpt/) as packaged by https://github.com/jamsinclair/open-anki-jlpt-decks (MIT).
   JLPT has published no official word list since 2010, so any N2 list is an estimate.
 - `tools/make_icon.py` - renders `static/icon.svg` to `assets/n2daily.ico` with headless Chrome.
+- `tools/make_readme_figure.py` - renders `assets/readme-figure.png` with headless Chrome.
+  It runs the app on a throwaway database seeded with demo use of the public question bank, so it never touches your data or the official tests.
 - `tools/install_shortcut.ps1` - recreates the desktop and Start menu shortcuts.
 
 Furigana markup: `漢字{かんじ}` puts the reading over the kanji run before the braces, `[[...]]` underlines a target, `（　　）` is a blank, and `{{1}}`..`{{4}}` are sentence-building slots.
