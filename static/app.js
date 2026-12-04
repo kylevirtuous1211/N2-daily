@@ -5,7 +5,9 @@ const toastElement = document.getElementById("toast");
 const LEARN_AHEAD_MS = 20 * 60 * 1000;
 const CHOICE_LABELS = ["1", "2", "3", "4"];
 const RATING_NAMES = { 1: "Again", 2: "Hard", 3: "Good", 4: "Easy" };
+const RATING_MARKS = { 1: "mark-wrong", 3: "mark-right" };
 const CLOSE_ICON = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const SPEAKER_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z" fill="currentColor"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.5a6 6 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 const STATE_NAMES = { new: "New", learning: "Learning", review: "Review", relearning: "Relearning" };
 
 let cleanupView = () => {};
@@ -103,7 +105,7 @@ function speak(text) {
 
 function speakButton(text) {
   if (!("speechSynthesis" in window) || !japaneseVoice()) return "";
-  return `<button class="icon-button" data-speak="${escapeHtml(text)}" title="Listen" aria-label="Listen">🔊</button>`;
+  return `<button class="icon-button" data-speak="${escapeHtml(text)}" title="Listen" aria-label="Listen">${SPEAKER_ICON}</button>`;
 }
 
 document.addEventListener("click", (event) => {
@@ -284,13 +286,13 @@ async function viewHome() {
 
   const studyCount = summary.due_now + summary.new_available;
   app.innerHTML = `
-    <section class="hero card">
+    <section class="hero card speed-lines">
       <div class="hero-head">
         <div>
           <p class="eyebrow">${formatDate(summary.today)}</p>
           <h1>Today's mini test</h1>
         </div>
-        <div class="streak" title="Days in a row with a finished test">
+        <div class="streak bubble" title="Days in a row with a finished test">
           <span class="streak-number">${summary.streak}</span>
           <span class="streak-label">day streak</span>
         </div>
@@ -635,14 +637,14 @@ async function viewReview(testId) {
     const uniqueWrongVocab = [...new Map(wrongVocab.map((entry) => [vocabKey(entry), entry])).values()];
     app.innerHTML = `
       <section class="card review-summary">
-        <div class="score-block">
+        <div class="score-block speed-lines">
           <p class="eyebrow">${formatDate(test.local_date)} · ${formatDuration(test.seconds)}</p>
           <p class="review-label ja">${escapeHtml(test.label)}</p>
-          <h1>${test.score} / ${test.size} <span class="score-percent">${percent(test.score, test.size)}%</span></h1>
+          <h1>${test.score} / ${test.size} <span class="score-percent bubble">${percent(test.score, test.size)}%</span></h1>
         </div>
         <div class="section-chips">
           ${Object.entries(bySection).map(([section, entry]) => `
-            <span class="chip ${entry.correct === entry.total ? "good" : "bad"}">${test.sections[section].ja} ${entry.correct}/${entry.total}</span>`).join("")}
+            <span class="chip ${entry.correct === entry.total ? "mark-right" : "mark-wrong"}">${test.sections[section].ja} ${entry.correct}/${entry.total}</span>`).join("")}
         </div>
         <div class="review-controls">
           <div class="segmented">
@@ -654,7 +656,7 @@ async function viewReview(testId) {
         </div>
       </section>
       <div class="review-list ${furigana ? "" : "furigana-off"}">
-        ${visible.length ? visible.map((question) => reviewCard(question, test.sections, deckKeys)).join("") : `<section class="card"><p class="lead">No mistakes - perfect score! 🎉</p></section>`}
+        ${visible.length ? visible.map((question) => reviewCard(question, test.sections, deckKeys)).join("") : `<section class="card"><p class="lead">No mistakes - perfect score!</p></section>`}
       </div>
       <div class="actions center"><a class="button" href="#/">Back to Today</a></div>`;
   };
@@ -745,8 +747,8 @@ function reviewCard(question, sections, deckKeys) {
     const isAnswer = choiceIndex === question.answer;
     const isChosen = choiceIndex === question.chosen;
     const status = isAnswer ? "answer" : isChosen ? "chosen-wrong" : "";
-    const tag = isAnswer ? `<span class="tag good">${isChosen ? "Your answer · Correct" : "Correct answer"}</span>`
-      : isChosen ? `<span class="tag bad">Your answer</span>` : "";
+    const tag = isAnswer ? `<span class="tag mark-right">${isChosen ? "Your answer · Correct" : "Correct answer"}</span>`
+      : isChosen ? `<span class="tag mark-wrong">Your answer</span>` : "";
     return `
       <li class="review-choice ${status}">
         <div class="review-choice-head"><span class="choice-number">${CHOICE_LABELS[choiceIndex]}</span><span class="ja">${renderJa(choice)}</span>${tag}</div>
@@ -824,7 +826,7 @@ function reviewCard(question, sections, deckKeys) {
       <header class="question-head">
         <span class="badge">${question.official ? `問題${question.official.mondai} ` : ""}${meta.ja}</span>
         <span class="muted">${meta.en} · Question ${index + 1}</span>
-        <span class="result ${question.correct ? "good" : "bad"}">${question.correct ? "Correct" : question.chosen == null ? "Not answered" : "Wrong"}</span>
+        <span class="result ${question.correct ? "mark-right" : "mark-wrong"}">${question.correct ? "Correct" : question.chosen == null ? "Not answered" : "Wrong"}</span>
       </header>
       ${passage}
       ${stem}
@@ -1040,8 +1042,8 @@ async function viewStudy() {
   const render = () => {
     if (!current) {
       app.innerHTML = `
-        <section class="card study-done">
-          <h1>${reviewed ? "Session complete 🎉" : "Nothing to study right now"}</h1>
+        <section class="card study-done ${reviewed ? "speed-lines" : ""}">
+          <h1>${reviewed ? "Session complete" : "Nothing to study right now"}</h1>
           <p class="lead">${reviewed ? `You reviewed ${reviewed} card${reviewed === 1 ? "" : "s"}.` : queue.new_total ? "You've reached today's new-card limit. Come back tomorrow." : "Add words to your deck from a test review, then come back here."}</p>
           <div class="actions center"><a class="button primary" href="#/">Back to Today</a><a class="button ghost" href="#/deck">Open deck</a></div>
         </section>`;
@@ -1075,7 +1077,7 @@ async function viewStudy() {
         </article>
         <div class="study-actions">
           ${revealed ? Object.entries(RATING_NAMES).map(([rating, name]) => `
-            <button class="rate rate-${rating}" data-rate="${rating}">
+            <button class="rate rate-${rating} ${RATING_MARKS[rating] || ""}" data-rate="${rating}">
               <span class="rate-name">${name}</span>
               <span class="rate-interval">${formatInterval(current.intervals[rating])}</span>
               <span class="rate-key">${rating}</span>
