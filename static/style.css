@@ -240,7 +240,7 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
 
 .hero { padding: 28px 32px; }
 .hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.streak { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 84px; padding: 8px 14px; color: var(--ink); }
+.streak { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 84px; padding: 8px 14px; color: var(--ink); text-align: center; }
 .streak-number { font-size: 30px; font-weight: 900; line-height: 1; color: var(--accent); }
 .streak-label { font-size: 12px; font-weight: 800; margin-top: 4px; }
 
@@ -495,3 +495,17 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
 .current-blank { background: var(--accent-soft); padding: 0 2px; box-shadow: 0 0 0 2px var(--accent-fill); }
 .passage-image .official-image { border: none; }
 .test-toolbar .progress-dots { flex: 1; min-width: 0; }
+
+@media (max-width: 640px) {
+  .topbar { gap: 8px; padding: 8px 12px; }
+  .brand span { display: none; }
+  .nav { gap: 2px; }
+  .nav a { padding: 5px 8px; font-size: 14px; }
+  .theme-toggle { margin-left: 0; }
+  .page { padding: 22px 14px 48px; }
+  .card { padding: 20px 18px; }
+  .deck-head { flex-direction: column; }
+  .deck-filters { flex-wrap: wrap; }
+  .deck-table th:nth-child(4), .deck-table th:nth-child(5),
+  .deck-table td:nth-child(4), .deck-table td:nth-child(5) { display: none; }
+}
