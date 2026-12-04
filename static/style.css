@@ -510,4 +510,7 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
   .deck-filters { flex-wrap: wrap; }
   .deck-table th:nth-child(4), .deck-table th:nth-child(5),
   .deck-table td:nth-child(4), .deck-table td:nth-child(5) { display: none; }
+  .history-table .memory { min-width: 0; }
+  .history-table .meter { display: none; }
+  .history-table th:nth-child(4), .history-table td:nth-child(4) { display: none; }
 }
