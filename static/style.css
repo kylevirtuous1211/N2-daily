@@ -34,6 +34,8 @@
   --radius: 0;
   --border-panel: 3px;
   --border-control: 2px;
+  --card-pad-y: 24px;
+  --card-pad-x: 28px;
   --shadow-panel: 7px 7px 0 var(--shadow-ink);
   --shadow-control: 3px 3px 0 var(--shadow-ink);
   --font-ui: "Segoe UI", "Yu Gothic UI", "Meiryo UI", system-ui, sans-serif;
@@ -144,7 +146,7 @@ a { color: var(--accent); }
   border: var(--border-panel) solid var(--frame);
   border-radius: var(--radius);
   box-shadow: var(--shadow-panel);
-  padding: 24px 28px;
+  padding: var(--card-pad-y) var(--card-pad-x);
 }
 .card + .card { margin-top: 28px; }
 .grid > .card { margin-top: 0; }
@@ -206,8 +208,8 @@ a { color: var(--accent); }
 .tag { margin-left: auto; padding: 1px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .mark-right { background: var(--right-fill); color: var(--on-right); }
 .mark-wrong { background: var(--wrong-fill); color: var(--on-wrong); }
-.mark-right::before { content: "○"; margin-right: 6px; font-weight: 900; }
-.mark-wrong::before { content: "×"; margin-right: 6px; font-weight: 900; }
+.mark-right::before { content: "○" / ""; margin-right: 6px; font-weight: 900; }
+.mark-wrong::before { content: "×" / ""; margin-right: 6px; font-weight: 900; }
 
 .meter { flex: 1; height: 10px; border: 1.5px solid var(--frame); background: var(--surface); overflow: hidden; min-width: 60px; }
 .meter span { display: block; height: 100%; background: var(--ink); }
@@ -265,7 +267,7 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
     radial-gradient(ellipse 70px 56px at calc(100% - 74px) 62px, var(--surface) 98%, transparent 100%),
     repeating-conic-gradient(from 0deg at calc(100% - 74px) 62px, var(--speed-line) 0deg 1.4deg, transparent 1.4deg 5deg);
 }
-.score-block.speed-lines { margin: -24px -28px 0; padding: 24px 28px 18px; border-bottom: 1.5px solid var(--frame); }
+.score-block.speed-lines { margin: calc(-1 * var(--card-pad-y)) calc(-1 * var(--card-pad-x)) 0; padding: var(--card-pad-y) var(--card-pad-x) 18px; border-bottom: 1.5px solid var(--frame); }
 .score-block.speed-lines::before {
   background:
     linear-gradient(90deg, var(--surface) 30%, transparent 70%),
@@ -439,8 +441,8 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
 .rate.mark-right, .rate.mark-right:hover { background: var(--right-fill); color: var(--on-right); }
 .rate.mark-wrong, .rate.mark-wrong:hover { background: var(--wrong-fill); color: var(--on-wrong); }
 .rate.mark-right::before, .rate.mark-wrong::before { content: none; }
-.rate.mark-right .rate-name::before { content: "○ "; }
-.rate.mark-wrong .rate-name::before { content: "× "; }
+.rate.mark-right .rate-name::before { content: "○ " / ""; }
+.rate.mark-wrong .rate-name::before { content: "× " / ""; }
 .rate.mark-right .rate-interval, .rate.mark-right .rate-key, .rate.mark-wrong .rate-interval, .rate.mark-wrong .rate-key { color: inherit; opacity: 0.8; }
 .study-done { text-align: center; padding: 48px 32px; }
 .study-done .lead { margin-top: 12px; }
@@ -503,7 +505,7 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
   .nav a { padding: 5px 8px; font-size: 14px; }
   .theme-toggle { margin-left: 0; }
   .page { padding: 22px 14px 48px; }
-  .card { padding: 20px 18px; }
+  :root { --card-pad-y: 20px; --card-pad-x: 18px; }
   .deck-head { flex-direction: column; }
   .deck-filters { flex-wrap: wrap; }
   .deck-table th:nth-child(4), .deck-table th:nth-child(5),
