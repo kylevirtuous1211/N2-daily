@@ -822,7 +822,7 @@ function reviewCard(question, sections, deckKeys) {
   const missingVocab = question.vocab.filter((entry) => !deckKeys.has(vocabKey(entry))).length;
 
   return `
-    <article class="card review-card ${question.correct ? "is-correct" : "is-wrong"}" id="q${index}">
+    <article class="card review-card" id="q${index}">
       <header class="question-head">
         <span class="badge">${question.official ? `問題${question.official.mondai} ` : ""}${meta.ja}</span>
         <span class="muted">${meta.en} · Question ${index + 1}</span>
@@ -1077,7 +1077,7 @@ async function viewStudy() {
         </article>
         <div class="study-actions">
           ${revealed ? Object.entries(RATING_NAMES).map(([rating, name]) => `
-            <button class="rate rate-${rating} ${RATING_MARKS[rating] || ""}" data-rate="${rating}">
+            <button class="rate ${RATING_MARKS[rating] || ""}" data-rate="${rating}">
               <span class="rate-name">${name}</span>
               <span class="rate-interval">${formatInterval(current.intervals[rating])}</span>
               <span class="rate-key">${rating}</span>
