@@ -464,7 +464,7 @@ class ThemeTest(unittest.TestCase):
         return re.search(r"<html[^>]*>", result.stdout)[0]
 
     def test_follows_the_system_color_scheme_by_default(self):
-        self.assertIn('data-theme="light"', self.rendered_html_tag())
+        self.assertIn('data-theme="light"', self.rendered_html_tag("--blink-settings=preferredColorScheme=1"))
         dark = self.rendered_html_tag("--force-dark-mode")
         self.assertIn('data-theme="dark"', dark)
         self.assertIn('data-theme-choice="system"', dark)
