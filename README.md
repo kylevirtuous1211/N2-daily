@@ -75,7 +75,7 @@ A card comes back when its predicted recall drops to your target (90% by default
 A session takes cards from the front of the queue: cards in their learning steps, then due cards most-forgotten first, then today's new cards.
 New and forgotten cards first go through short learning steps (1, 6 and 10 minutes).
 
-Test questions are picked unseen-first; questions you got wrong come back after two days (at most a third of each section).
+Test questions are picked unseen-first; questions you got wrong come back after a week (at most a third of each section).
 Choices are shuffled every time a question is shown.
 
 ## Develop
