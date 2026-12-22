@@ -1073,7 +1073,7 @@ async function viewStudy(sizeText) {
       app.innerHTML = `
         <section class="card study-done">
           <h1>Nothing to study right now</h1>
-          <p class="lead">${queue.new_total ? "You've reached today's new-card limit. Come back tomorrow." : "Add words to your deck from a test review, then come back here."}</p>
+          <p class="lead">${queue.new_total ? "You've reached today's new-card limit. Come back tomorrow." : "Nothing is due. Add words from a test review, or come back when cards are due."}</p>
           <div class="actions center"><a class="button primary" href="#/">Back to Today</a><a class="button ghost" href="#/deck">Open deck</a></div>
         </section>`;
       return;
