@@ -224,6 +224,21 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(recalls, sorted(recalls))
         self.assertEqual(queue[-1]["id"], ids[0], "the strongest memory comes last")
 
+    def test_queue_leads_with_learning_cards_and_summary_counts_the_whole_queue(self):
+        _, review = self.take_test(size=10)
+        entries = [entry for item in review["questions"] for entry in item["vocab"]][:3]
+        mature, learning, fresh = (self.app.request("POST", "/api/cards", {"kind": "vocab", "data": entry})["id"] for entry in entries)
+        self.app.request("POST", f"/api/cards/{mature}/review", {"rating": 4})
+        self.app.clock.advance(days=60)
+        self.app.request("POST", f"/api/cards/{learning}/review", {"rating": 3})
+
+        queue = self.app.request("GET", "/api/study")["cards"]
+        self.assertEqual([entry["id"] for entry in queue], [learning, mature, fresh])
+        self.assertEqual([entry["state"] for entry in queue], ["learning", "review", "new"])
+        summary = self.app.request("GET", "/api/summary")
+        self.assertEqual(summary["study_waiting"], 3)
+        self.assertEqual(summary["due_now"] + summary["new_available"], 2, "the learning card is due within minutes, not yet")
+
     def test_new_card_daily_limit(self):
         self.app.request("PATCH", "/api/settings", {"new_cards_per_day": 2})
         _, review = self.take_test(size=10)

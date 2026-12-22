@@ -458,13 +458,16 @@ class Store:
         }
 
     def study_queue(self) -> dict:
-        """Due cards (most-forgotten first), learning cards, then today's new cards."""
+        """Learning cards, due cards (most-forgotten first), then today's new cards.
+
+        Learning cards lead so that a short session taken from the front never leaves a learning step overdue.
+        """
         now = self.clock()
         scheduler = self.scheduler()
         rows = self.connection.execute("SELECT * FROM cards WHERE state != 'new'").fetchall()
         due_rows = [row for row in rows if from_text(row["due"]) <= now + LEARN_AHEAD]
         due_rows.sort(key=lambda row: (
-            row["state"] in (fsrs.LEARNING, fsrs.RELEARNING),
+            row["state"] not in (fsrs.LEARNING, fsrs.RELEARNING),
             fsrs.current_retrievability(_card_state(row), now) or 0,
         ))
 
@@ -554,6 +557,7 @@ class Store:
             "deck_size": self.connection.execute("SELECT COUNT(*) FROM cards").fetchone()[0],
             "due_now": due_now,
             "new_available": queue["new_remaining_today"],
+            "study_waiting": len(queue["cards"]),
             "reviewed_today": reviewed_today,
             "bank_size": len(self.bank.questions),
             "seen_questions": len({question["id"] for question in self.bank.questions} & set(self._question_history())),
