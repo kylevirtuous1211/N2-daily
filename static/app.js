@@ -1050,6 +1050,7 @@ async function viewStudy(sizeText) {
   let revealed = false;
   let reviewed = 0;
   let waitingAfter = 0;
+  let closed = false;
 
   const pickNext = () => {
     learning.sort((left, right) => left.dueAt - right.dueAt);
@@ -1148,8 +1149,14 @@ async function viewStudy(sizeText) {
       if (dueAt - Date.now() <= LEARN_AHEAD_MS) learning.push({ card: updated, dueAt });
       current = pickNext();
       revealed = false;
-      if (!current) waitingAfter = (await api("GET", "/api/study")).cards.length;
-      render();
+      if (!current) {
+        try {
+          waitingAfter = (await api("GET", "/api/study")).cards.length;
+        } catch (error) {
+          toast(error.message);
+        }
+      }
+      if (!closed) render();
     } finally {
       rate.busy = false;
     }
@@ -1178,6 +1185,7 @@ async function viewStudy(sizeText) {
   app.addEventListener("click", onClick);
   document.addEventListener("keydown", onKey);
   cleanupView = () => {
+    closed = true;
     app.removeEventListener("click", onClick);
     document.removeEventListener("keydown", onKey);
   };
