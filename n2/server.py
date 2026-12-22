@@ -61,6 +61,11 @@ def build_routes(store: Store) -> list[Route]:
             body.get("kind"), body.get("data") or {}, body.get("source_question"))),
         Route("DELETE", r"/api/cards/(\d+)", lambda match, body: store.delete_card(int(match[1])) or {"ok": True}),
         Route("GET", "/api/study", lambda match, body: store.study_queue()),
+        Route("GET", "/api/grammar", lambda match, body: store.grammar_dictionary()),
+        Route("GET", "/api/inbox", lambda match, body: store.list_inbox()),
+        Route("POST", "/api/inbox", lambda match, body: store.add_to_inbox(
+            body.get("text"), body.get("sentence"), body.get("translation"), body.get("source"))),
+        Route("DELETE", r"/api/inbox/(\d+)", lambda match, body: store.delete_inbox_item(int(match[1])) or {"ok": True}),
         Route("POST", r"/api/cards/(\d+)/review", lambda match, body: store.review_card(
             int(match[1]), body_int(body, "rating"))),
     ]

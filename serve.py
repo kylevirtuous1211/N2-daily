@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import argparse
-import os
 from pathlib import Path
 
 from n2.bank import QuestionBank
 from n2.server import AppServer
-from n2.store import Store
+from n2.store import DEFAULT_DB, Store
 from n2.topics import TOPICS_FILE, Topics
 
 APP_DIR = Path(__file__).resolve().parent
-DEFAULT_DB = Path(os.environ.get("LOCALAPPDATA", APP_DIR)) / "N2Daily" / "n2daily.sqlite3"
 
 
 def main() -> None:

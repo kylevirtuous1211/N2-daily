@@ -208,7 +208,7 @@ def validate_question(question: dict) -> list[ValidationError]:
     for entry in question["vocab"]:
         problems.extend(_vocab_problems(entry))
     for entry in question.get("grammar", []):
-        problems.extend(_grammar_problems(entry))
+        problems.extend(grammar_problems(entry))
 
     return [ValidationError(question_id, problem) for problem in problems]
 
@@ -241,9 +241,12 @@ def _vocab_problems(entry: dict) -> list[str]:
     return problems
 
 
-def _grammar_problems(entry: dict) -> list[str]:
+GRAMMAR_FIELDS = ("pattern", "meaning", "formation", "example", "example_translation")
+
+
+def grammar_problems(entry: dict) -> list[str]:
     problems = []
-    for field in ("pattern", "meaning", "formation", "example", "example_translation"):
+    for field in GRAMMAR_FIELDS:
         if not isinstance(entry.get(field), str) or not entry[field].strip():
             problems.append(f"grammar {entry.get('pattern')!r} missing {field}")
     if isinstance(entry.get("example"), str):
