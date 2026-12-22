@@ -48,6 +48,8 @@ The server stops by itself 15 minutes after the window is closed.
   **By group** shows related words together (school, work, feelings, ...; verbs with no clear subject under 動詞I / 動詞II / 動詞III), 10 per group in romaji order.
   New cards are introduced one group at a time; when reviews come back is still decided by the forgetting curve.
 - **Study** - Anki-style flashcards. Keys: Space shows the answer, 1-4 rate Again / Hard / Good / Easy.
+  Choose **Study 10**, **Study 20** or **All** to keep a session short; a card you miss repeats within the same session without counting as another card.
+  When a session ends, **10 more** starts the next batch.
 - **Dark mode** - the button at the top right cycles between matching Windows (its light or dark app mode), light and dark.
   The choice is remembered.
   Light mode looks like a manga page: cream paper, white panels with thick ink frames, and red as the one accent.
@@ -69,7 +71,8 @@ If anything in the official bank fails validation, the app starts without offici
 
 Cards are scheduled with FSRS-5, a forgetting-curve model.
 Each card has a stability S (days until predicted recall falls to 90%) and recall decays as R = (1 + 19/81 * t / S) ^ -0.5.
-A card comes back when its predicted recall drops to your target (90% by default), and due cards are shown most-forgotten first.
+A card comes back when its predicted recall drops to your target (90% by default).
+A session takes cards from the front of the queue: cards in their learning steps, then due cards most-forgotten first, then today's new cards.
 New and forgotten cards first go through short learning steps (1, 6 and 10 minutes).
 
 Test questions are picked unseen-first; questions you got wrong come back after two days (at most a third of each section).

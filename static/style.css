@@ -246,6 +246,9 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
 .streak-number { font-size: 30px; font-weight: 900; line-height: 1; color: var(--accent); }
 .streak-label { font-size: 12px; font-weight: 800; margin-top: 4px; }
 
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.card-head h2 { margin: 0; }
+.card-head .button { flex-shrink: 0; }
 .stat-row { display: flex; gap: 12px; }
 .stat { flex: 1; display: flex; flex-direction: column; padding: 12px 14px; border: 1.5px solid var(--frame); background: var(--surface-sunken); }
 .stat-number { font-size: 26px; font-weight: 800; line-height: 1.1; }
@@ -416,6 +419,7 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
 /* --- study -------------------------------------------------------------- */
 
 .study-shell { max-width: 640px; margin: 0 auto; }
+.study-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
 .study-counts { display: flex; justify-content: center; gap: 16px; margin-bottom: 14px; font-weight: 800; font-size: 14px; }
 .count.new { color: var(--accent); }
 .count.learning { color: var(--ink-soft); }
@@ -445,7 +449,7 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
 .rate.mark-wrong .rate-name::before { content: "× " / ""; }
 .rate.mark-right .rate-interval, .rate.mark-right .rate-key, .rate.mark-wrong .rate-interval, .rate.mark-wrong .rate-key { color: inherit; opacity: 0.8; }
 .study-done { text-align: center; padding: 48px 32px; }
-.study-done .lead { margin-top: 12px; }
+.study-done .lead { margin-top: 12px; text-wrap: balance; }
 
 .error-card h2 { color: var(--accent); }
 .error-card p { margin-bottom: 16px; }
@@ -507,6 +511,7 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
   .page { padding: 22px 14px 48px; }
   :root { --card-pad-y: 20px; --card-pad-x: 18px; }
   .deck-head { flex-direction: column; }
+  .study-done { padding: 40px var(--card-pad-x); }
   .deck-filters { flex-wrap: wrap; }
   .deck-table th:nth-child(4), .deck-table th:nth-child(5),
   .deck-table td:nth-child(4), .deck-table td:nth-child(5) { display: none; }

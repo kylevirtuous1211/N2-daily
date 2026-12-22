@@ -3,6 +3,7 @@ import { escapeHtml, plainJa, renderJa } from "./markup.js";
 const app = document.getElementById("app");
 const toastElement = document.getElementById("toast");
 const LEARN_AHEAD_MS = 20 * 60 * 1000;
+const SESSION_SIZES = [10, 20];
 const CHOICE_LABELS = ["1", "2", "3", "4"];
 const RATING_NAMES = { 1: "Again", 2: "Hard", 3: "Good", 4: "Easy" };
 const RATING_MARKS = { 1: "mark-wrong", 3: "mark-right" };
@@ -213,7 +214,7 @@ const routes = [
   [/^#\/test\/(\d+)$/, viewTest, "home"],
   [/^#\/review\/(\d+)$/, viewReview, "history"],
   [/^#\/deck$/, viewDeck, "deck"],
-  [/^#\/study$/, viewStudy, "study"],
+  [/^#\/study(?:\/(10|20|all))?$/, viewStudy, "study"],
   [/^#\/history$/, viewHistory, "history"],
 ];
 
@@ -284,7 +285,6 @@ async function viewHome() {
       </div>`;
   }).join("");
 
-  const studyCount = summary.due_now + summary.new_available;
   app.innerHTML = `
     <section class="hero card speed-lines">
       <div class="hero-head">
@@ -302,15 +302,17 @@ async function viewHome() {
 
     <div class="grid two">
       <section class="card">
-        <h2>Vocabulary review</h2>
+        <div class="card-head">
+          <h2>Vocabulary review</h2>
+          <a class="button small ghost" href="#/deck">Open deck</a>
+        </div>
         <div class="stat-row">
           <div class="stat"><span class="stat-number">${summary.due_now}</span><span class="stat-label">due now</span></div>
           <div class="stat"><span class="stat-number">${summary.new_available}</span><span class="stat-label">new today</span></div>
           <div class="stat"><span class="stat-number">${summary.deck_size}</span><span class="stat-label">in deck</span></div>
         </div>
         <div class="actions">
-          ${studyCount ? `<a class="button primary" href="#/study">Study ${studyCount} card${studyCount === 1 ? "" : "s"}</a>` : `<span class="muted">Nothing due right now${summary.reviewed_today ? ` - ${summary.reviewed_today} reviews done today` : ""}.</span>`}
-          <a class="button ghost" href="#/deck">Open deck</a>
+          ${summary.study_waiting ? studyLinks(summary.study_waiting) : `<span class="muted">Nothing due right now${summary.reviewed_today ? ` - ${summary.reviewed_today} reviews done today` : ""}.</span>`}
         </div>
       </section>
       <section class="card">
@@ -1012,15 +1014,42 @@ function countBy(items, keyOf) {
 
 // --- study ---------------------------------------------------------------
 
-async function viewStudy() {
+function studyChoices(waiting, { more = false } = {}) {
+  if (waiting <= SESSION_SIZES[0]) {
+    return [{ size: "all", label: more ? `Study ${waiting} more` : `Study ${waiting} card${waiting === 1 ? "" : "s"}` }];
+  }
+  const sized = SESSION_SIZES.filter((size) => size < waiting)
+    .map((size) => ({ size: String(size), label: more ? `${size} more` : `Study ${size}` }));
+  return [...sized, { size: "all", label: `All ${waiting}` }];
+}
+
+function studyLinks(waiting, options) {
+  return studyChoices(waiting, options)
+    .map((choice, index) => `<a class="button ${index === 0 ? "primary" : ""}" href="#/study/${choice.size}">${choice.label}</a>`)
+    .join("");
+}
+
+async function viewStudy(sizeText) {
   const queue = await api("GET", "/api/study");
-  const main = queue.cards.filter((card) => card.state === "review" || card.state === "new");
-  const learning = queue.cards
+  if (!sizeText && queue.cards.length > SESSION_SIZES[0]) {
+    app.innerHTML = `
+      <section class="card study-done">
+        <h1>Study</h1>
+        <p class="lead">${queue.cards.length} cards are waiting. How many this time?</p>
+        <div class="actions center">${studyLinks(queue.cards.length)}</div>
+      </section>`;
+    return;
+  }
+  const session = sizeText && sizeText !== "all" ? queue.cards.slice(0, Number(sizeText)) : queue.cards;
+  const total = session.length;
+  const main = session.filter((card) => card.state === "review" || card.state === "new");
+  const learning = session
     .filter((card) => card.state === "learning" || card.state === "relearning")
     .map((card) => ({ card, dueAt: new Date(card.due).getTime() }));
   let current = null;
   let revealed = false;
   let reviewed = 0;
+  let waitingAfter = 0;
 
   const pickNext = () => {
     learning.sort((left, right) => left.dueAt - right.dueAt);
@@ -1040,21 +1069,38 @@ async function viewStudy() {
   };
 
   const render = () => {
-    if (!current) {
+    if (!current && !reviewed) {
       app.innerHTML = `
-        <section class="card study-done ${reviewed ? "speed-lines" : ""}">
-          <h1>${reviewed ? "Session complete" : "Nothing to study right now"}</h1>
-          <p class="lead">${reviewed ? `You reviewed ${reviewed} card${reviewed === 1 ? "" : "s"}.` : queue.new_total ? "You've reached today's new-card limit. Come back tomorrow." : "Add words to your deck from a test review, then come back here."}</p>
+        <section class="card study-done">
+          <h1>Nothing to study right now</h1>
+          <p class="lead">${queue.new_total ? "You've reached today's new-card limit. Come back tomorrow." : "Add words to your deck from a test review, then come back here."}</p>
           <div class="actions center"><a class="button primary" href="#/">Back to Today</a><a class="button ghost" href="#/deck">Open deck</a></div>
         </section>`;
       return;
     }
+    if (!current) {
+      app.innerHTML = `
+        <section class="card study-done speed-lines">
+          <h1>Session complete</h1>
+          <p class="lead">You finished ${total} card${total === 1 ? "" : "s"}${reviewed > total ? ` in ${reviewed} reviews` : ""}.</p>
+          ${waitingAfter ? `
+            <p class="lead">${waitingAfter} card${waitingAfter === 1 ? " is" : "s are"} still waiting.</p>
+            <div class="actions center">${studyLinks(waitingAfter, { more: true })}<a class="button ghost" href="#/">Back to Today</a></div>` : `
+            <div class="actions center"><a class="button primary" href="#/">Back to Today</a><a class="button ghost" href="#/deck">Open deck</a></div>`}
+        </section>`;
+      return;
+    }
     const remaining = counts();
+    const finished = total - remaining.new - remaining.learning - remaining.review;
     const data = current.data;
     const isVocab = current.kind === "vocab";
     const front = isVocab ? data.word : data.pattern;
     app.innerHTML = `
       <section class="study-shell">
+        <div class="study-progress" title="Cards finished in this session">
+          <div class="meter" aria-hidden="true"><span style="width:${Math.round((100 * finished) / total)}%"></span></div>
+          <span>${finished} / ${total}</span>
+        </div>
         <div class="study-counts">
           <span class="count new" title="New">${remaining.new} new</span>
           <span class="count learning" title="Learning">${remaining.learning} learning</span>
@@ -1102,6 +1148,7 @@ async function viewStudy() {
       if (dueAt - Date.now() <= LEARN_AHEAD_MS) learning.push({ card: updated, dueAt });
       current = pickNext();
       revealed = false;
+      if (!current) waitingAfter = (await api("GET", "/api/study")).cards.length;
       render();
     } finally {
       rate.busy = false;
@@ -1112,8 +1159,15 @@ async function viewStudy() {
     if (event.target.closest("[data-reveal]")) reveal();
     const rateButton = event.target.closest("[data-rate]");
     if (rateButton) rate(Number(rateButton.dataset.rate));
+    // A link to the hash already shown fires no hashchange, so the next session is started by hand.
+    const sameSession = event.target.closest('a[href^="#/study/"]');
+    if (sameSession && sameSession.getAttribute("href") === location.hash) {
+      event.preventDefault();
+      route();
+    }
   };
   const onKey = (event) => {
+    if (!current) return;
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       reveal();
