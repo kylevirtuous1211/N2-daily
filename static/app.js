@@ -1,3 +1,4 @@
+import { setupGrammarLookup } from "./grammar-lookup.js";
 import { escapeHtml, plainJa, renderJa } from "./markup.js";
 
 const app = document.getElementById("app");
@@ -238,6 +239,7 @@ async function route() {
 }
 
 window.addEventListener("hashchange", route);
+setupGrammarLookup({ api, toast, closeIcon: CLOSE_ICON });
 if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", () => {});
 route();
 
@@ -736,6 +738,10 @@ async function viewReview(testId) {
   render();
 }
 
+function markable(source, translation) {
+  return `data-markable data-source="${escapeHtml(source || "")}" data-translation="${escapeHtml(translation || "")}"`;
+}
+
 function reviewCard(question, sections, deckKeys) {
   const meta = sections[question.section];
   const index = question.position;
@@ -759,7 +765,7 @@ function reviewCard(question, sections, deckKeys) {
   const passage = question.passage || question.passage_image ? `
     <div class="passage-block">
       ${question.passage_image ? `<div class="passage-image">${officialImage(question.passage_image, "Passage as printed in the test booklet")}</div>` : ""}
-      ${question.passage ? `<div class="passage ja">${renderJa(question.passage).replaceAll("\n", "<br>")}</div>` : ""}
+      ${question.passage ? `<div class="passage ja" ${markable(question.question_id)}>${renderJa(question.passage).replaceAll("\n", "<br>")}</div>` : ""}
       <button class="link-button" data-toggle-translation>Show / hide English translation</button>
       <p class="passage-translation">${escapeHtml(question.passage_translation)}</p>
     </div>` : "";
@@ -769,23 +775,24 @@ function reviewCard(question, sections, deckKeys) {
     ${question.question_image ? officialImage(question.question_image, "Choices as printed in the test booklet") : ""}
     <div class="passage-block script-block">
       <p class="label">Transcript</p>
-      <div class="passage ja">${renderJa(question.script).replaceAll("\n", "<br>")}</div>
+      <div class="passage ja" ${markable(question.question_id)}>${renderJa(question.script).replaceAll("\n", "<br>")}</div>
       <button class="link-button" data-toggle-translation>Show / hide English translation</button>
       <p class="passage-translation">${escapeHtml(question.script_translation)}</p>
     </div>` : "";
 
+  const stemMark = markable(question.question_id, question.translation);
   const stem = question.script
-    ? `<p class="stem listening-label ja">${renderJa(question.question)}</p>`
+    ? `<p class="stem listening-label ja" ${stemMark}>${renderJa(question.question)}</p>`
     : question.section === "sentence_order"
-    ? `<p class="stem ja">${renderJa(question.question, { slot: (number) => `<span class="slot ${number === question.star ? "star" : ""}">${slotPieces[number - 1]}</span>` })}</p>`
+    ? `<p class="stem ja" ${stemMark}>${renderJa(question.question, { slot: (number) => `<span class="slot ${number === question.star ? "star" : ""}">${slotPieces[number - 1]}</span>` })}</p>`
     : question.section === "usage"
       ? `<p class="stem usage-word ja">${renderJa(question.question)}</p>`
-      : `<p class="stem ja">${renderJa(question.question)}</p>`;
+      : `<p class="stem ja" ${stemMark}>${renderJa(question.question)}</p>`;
 
   const completed = question.full_sentence ? `
     <div class="completed">
       <p class="label">Correct sentence</p>
-      <p class="ja big-ja">${renderJa(question.full_sentence)} ${speakButton(plainJa(question.full_sentence))}</p>
+      <p class="ja big-ja" ${stemMark}>${renderJa(question.full_sentence)} ${speakButton(plainJa(question.full_sentence))}</p>
     </div>` : "";
 
   const vocabRows = question.vocab.map((entry, vocabIndex) => `
@@ -796,7 +803,7 @@ function reviewCard(question, sections, deckKeys) {
       </div>
       <div class="vocab-body">
         <p><strong>${escapeHtml(entry.meaning)}</strong> <span class="pos">${escapeHtml(entry.pos)}</span> ${speakButton(entry.word)}</p>
-        <p class="example ja">${renderJa(entry.example)}</p>
+        <p class="example ja" ${markable(question.question_id, entry.example_translation)}>${renderJa(entry.example)}</p>
         <p class="example-en">${escapeHtml(entry.example_translation)}</p>
       </div>
       <div class="vocab-action">
@@ -811,7 +818,7 @@ function reviewCard(question, sections, deckKeys) {
         <p><strong>${escapeHtml(entry.meaning)}</strong></p>
         <p class="formation">${escapeHtml(entry.formation)}</p>
         ${entry.note ? `<p class="muted small">${escapeHtml(entry.note)}</p>` : ""}
-        <p class="example ja">${renderJa(entry.example)}</p>
+        <p class="example ja" ${markable(question.question_id, entry.example_translation)}>${renderJa(entry.example)}</p>
         <p class="example-en">${escapeHtml(entry.example_translation)}</p>
       </div>
       <div class="vocab-action">
@@ -849,7 +856,7 @@ function reviewCard(question, sections, deckKeys) {
 // --- deck ----------------------------------------------------------------
 
 async function viewDeck() {
-  const [cards, settings] = await Promise.all([api("GET", "/api/cards"), api("GET", "/api/settings")]);
+  const [cards, settings, inbox] = await Promise.all([api("GET", "/api/cards"), api("GET", "/api/settings"), api("GET", "/api/inbox")]);
   let query = "";
   let kind = "all";
   let order = localStorage.getItem("n2-deck-order") === "recent" ? "recent" : "group";
@@ -878,6 +885,7 @@ async function viewDeck() {
       </div>
       <div class="deck-table-wrap"></div>
     </section>
+    ${inbox.length ? inboxCard(inbox) : ""}
     <section class="card settings-card">
       <h2>Review settings</h2>
       <div class="settings-grid">
@@ -976,6 +984,16 @@ async function viewDeck() {
     for (const other of app.querySelectorAll("[data-order]")) other.classList.toggle("active", other === button);
     render();
   });
+  app.querySelector(".inbox-card")?.addEventListener("click", async (event) => {
+    const remove = event.target.closest("[data-inbox-delete]");
+    if (!remove) return;
+    await api("DELETE", `/api/inbox/${remove.dataset.inboxDelete}`);
+    inbox.splice(inbox.findIndex((item) => item.id === Number(remove.dataset.inboxDelete)), 1);
+    const card = remove.closest(".inbox-card");
+    remove.closest("li").remove();
+    card.querySelector(".muted-inline").textContent = inbox.length;
+    if (!inbox.length) card.remove();
+  });
   wrap.addEventListener("click", async (event) => {
     const remove = event.target.closest("[data-delete]");
     if (remove) {
@@ -993,6 +1011,24 @@ async function viewDeck() {
     }
   });
   render();
+}
+
+function inboxCard(inbox) {
+  const items = inbox.map((item) => {
+    const sentence = escapeHtml(item.sentence).replace(escapeHtml(item.text), `<mark>${escapeHtml(item.text)}</mark>`);
+    return `
+      <li>
+        <span class="inbox-text ja">${escapeHtml(item.text)}</span>
+        <span class="inbox-sentence ja">${sentence}</span>
+        <button class="icon-button" data-inbox-delete="${item.id}" title="Remove from inbox" aria-label="Remove ${escapeHtml(item.text)} from inbox">${CLOSE_ICON}</button>
+      </li>`;
+  }).join("");
+  return `
+    <section class="card inbox-card">
+      <h2>Grammar inbox <span class="muted-inline">${inbox.length}</span></h2>
+      <p class="muted">Pieces you highlighted that matched no grammar pattern in the app. Ask Claude to fill your grammar inbox and each becomes a grammar card.</p>
+      <ul class="inbox-list">${items}</ul>
+    </section>`;
 }
 
 // Topic name, plus the part number when a topic has more than one group of 10 ("学校・勉強 2").
@@ -1072,7 +1108,7 @@ async function viewStudy() {
               <p class="flash-meaning">${escapeHtml(data.meaning)}</p>
               ${isVocab && data.pos ? `<p class="pos">${escapeHtml(data.pos)}</p>` : ""}
               ${!isVocab && data.formation ? `<p class="formation">${escapeHtml(data.formation)}</p>` : ""}
-              ${data.example ? `<p class="example ja big-ja">${renderJa(data.example)}</p><p class="example-en">${escapeHtml(data.example_translation || "")}</p>` : ""}
+              ${data.example ? `<p class="example ja big-ja" ${markable(current.source_question, data.example_translation)}>${renderJa(data.example)}</p><p class="example-en">${escapeHtml(data.example_translation || "")}</p>` : ""}
             </div>` : ""}
         </article>
         <div class="study-actions">

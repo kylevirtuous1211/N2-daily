@@ -44,6 +44,10 @@ The server stops by itself 15 minutes after the window is closed.
 - **Review** - after a test, every mistake is explained: furigana, translation, why each choice is right or wrong, and every vocabulary word and grammar pattern with an example sentence.
   Press **+ Deck** next to words you don't know, or add all words from your mistakes at once.
   Right is marked ○ on ink and wrong × on red, here and on the Good and Again buttons in Study.
+- **Look up grammar** - select any part of a Japanese sentence on the review page or on the back of a flashcard, then press **Look up**.
+  The app lists the grammar patterns from its question bank that best match your selection, even a conjugated form, and **+ Deck** makes one a grammar card.
+  If none fits, **Save to inbox** keeps the piece with its sentence in the **Grammar inbox** on the Deck page.
+  Nothing runs in the background to explain it: ask Claude to fill your grammar inbox, and it writes the entries and imports them with `tools/grammar_inbox.py`.
 - **Deck** - list of saved words with their current predicted recall, search and filters, and review settings.
   **By group** shows related words together (school, work, feelings, ...; verbs with no clear subject under 動詞I / 動詞II / 動詞III), 10 per group in romaji order.
   New cards are introduced one group at a time; when reviews come back is still decided by the forgetting curve.
@@ -98,6 +102,9 @@ The app uses only the Python standard library and plain JavaScript; there is not
 - `tools/make_readme_figure.py` - renders `assets/readme-figure.png` with headless Chrome.
   It runs the app on a throwaway database seeded with demo use of the public question bank, so it never touches your data or the official tests.
 - `tools/install_shortcut.ps1` - recreates the desktop and Start menu shortcuts.
+- `tools/grammar_inbox.py` - `export` prints the grammar inbox as JSON; `import FILE` turns filled entries (`id` plus the five grammar fields of the question bank) into grammar cards and empties those items.
+  Every entry is checked first and one bad entry writes nothing; it is safe while the app is running.
+  The export can contain sentences from the official tests, so keep filled files out of the repo.
 
 Furigana markup: `漢字{かんじ}` puts the reading over the kanji run before the braces, `[[...]]` underlines a target, `（　　）` is a blank, and `{{1}}`..`{{4}}` are sentence-building slots.
 
