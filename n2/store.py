@@ -482,7 +482,7 @@ class Store:
         problems = []
         seen_ids: set[int] = set()
         for number, item in enumerate(filled, start=1):
-            if not isinstance(item, dict) or item.get("id") not in pending:
+            if not isinstance(item, dict) or type(item.get("id")) is not int or item["id"] not in pending:
                 problems.append(f"item {number}: id is not in the inbox")
                 continue
             if item["id"] in seen_ids:

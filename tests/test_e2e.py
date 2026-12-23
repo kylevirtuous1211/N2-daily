@@ -345,9 +345,39 @@ class EndToEndTest(unittest.TestCase):
         self.assertIn("already in the deck", repeated.stdout)
         self.assertEqual(self.app.request("GET", "/api/inbox"), [])
 
+    def test_inbox_tool_reads_a_bom_and_reports_malformed_files(self):
+        item = self.app.request("POST", "/api/inbox", INBOX_ITEM)
+        entry = {"id": item["id"], **FILLED_GRAMMAR}
+        filled_path = Path(self.app.directory.name) / "filled.json"
+        valid = json.dumps([entry], ensure_ascii=False)
+        malformed = {
+            "invalid JSON": b"[{",
+            "not UTF-8": valid.encode("cp932", errors="replace"),
+            "list id": json.dumps([{**entry, "id": [item["id"]]}]).encode(),
+            "boolean id": json.dumps([{**entry, "id": True}]).encode(),
+            "missing file": None,
+        }
+        for name, content in malformed.items():
+            with self.subTest(name):
+                filled_path.unlink(missing_ok=True)
+                if content is not None:
+                    filled_path.write_bytes(content)
+                rejected = self.run_inbox_tool("import", filled_path)
+                self.assertEqual(rejected.returncode, 1)
+                self.assertTrue(rejected.stderr.startswith("nothing imported: "), rejected.stderr)
+                self.assertNotIn("Traceback", rejected.stderr)
+                self.assertEqual(len(self.app.request("GET", "/api/inbox")), 1)
+
+        filled_path.write_text(valid, encoding="utf-8-sig")
+        imported = self.run_inbox_tool("import", filled_path)
+        self.assertEqual(imported.returncode, 0, imported.stderr)
+        self.assertEqual(self.app.request("GET", "/api/cards/keys"), [f"grammar:{FILLED_GRAMMAR['pattern']}"])
+
     def run_inbox_tool(self, command, filled=None):
         arguments = [sys.executable, str(APP_DIR / "tools" / "grammar_inbox.py"), command]
-        if filled is not None:
+        if isinstance(filled, Path):
+            arguments.append(str(filled))
+        elif filled is not None:
             filled_path = Path(self.app.directory.name) / "filled.json"
             filled_path.write_text(json.dumps(filled, ensure_ascii=False), encoding="utf-8")
             arguments.append(str(filled_path))

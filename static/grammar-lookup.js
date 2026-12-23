@@ -44,7 +44,6 @@ export function setupGrammarLookup({ api, toast, closeIcon }) {
 
   let picked = null;
   let pressingPanel = false;
-  let dictionary = null;
   let matches = [];
   let deckKeys = new Set();
   let showAll = false;
@@ -94,16 +93,15 @@ export function setupGrammarLookup({ api, toast, closeIcon }) {
         </div>
       </div>`;
     panel.hidden = false;
+    panel.querySelector("[data-lookup-add], [data-lookup-save]").focus();
   };
 
   const lookUp = async () => {
-    const [entries, keys] = await Promise.all([dictionary || api("GET", "/api/grammar"), api("GET", "/api/cards/keys")]);
-    dictionary = entries;
+    const [entries, keys] = await Promise.all([api("GET", "/api/grammar"), api("GET", "/api/cards/keys")]);
     deckKeys = new Set(keys);
     matches = matchGrammar(picked.text, entries);
     showAll = false;
     showResults();
-    panel.querySelector("[data-lookup-add], [data-lookup-save]")?.focus();
   };
 
   document.addEventListener("pointerdown", (event) => {
@@ -149,7 +147,6 @@ export function setupGrammarLookup({ api, toast, closeIcon }) {
     const add = event.target.closest("[data-lookup-add]");
     if (add) {
       const entry = matches[Number(add.dataset.lookupAdd)];
-      add.disabled = true;
       await api("POST", "/api/cards", { kind: "grammar", data: entry, source_question: picked.source });
       deckKeys.add(`grammar:${entry.pattern}`);
       toast(`Added ${entry.pattern} to your deck`);

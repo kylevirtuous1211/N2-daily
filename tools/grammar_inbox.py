@@ -49,10 +49,12 @@ def main(argv: list[str]) -> int:
         if args.command == "export":
             print(json.dumps(store.list_inbox(), ensure_ascii=False, indent=2))
             return 0
-        result = store.fill_inbox(json.loads(args.file.read_text(encoding="utf-8")))
-    except BadRequest as error:
-        print(f"nothing imported: {error}", file=sys.stderr)
-        return 1
+        try:
+            # Windows PowerShell 5 writes UTF-8 with a BOM.
+            result = store.fill_inbox(json.loads(args.file.read_text(encoding="utf-8-sig")))
+        except (BadRequest, ValueError, OSError) as error:
+            print(f"nothing imported: {error}", file=sys.stderr)
+            return 1
     finally:
         store.close()
     count = len(result["added"])
