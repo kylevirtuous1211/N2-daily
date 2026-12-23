@@ -55,7 +55,8 @@ def main(argv: list[str]) -> int:
         return 1
     finally:
         store.close()
-    print(f"added {len(result['added'])} grammar cards: {', '.join(result['added']) or '-'}")
+    count = len(result["added"])
+    print(f"added {count} grammar card{'' if count == 1 else 's'}: {', '.join(result['added']) or '-'}")
     if result["already_in_deck"]:
         print(f"already in the deck, removed from the inbox: {', '.join(result['already_in_deck'])}")
     return 0
