@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import sqlite3
 import threading
@@ -10,8 +11,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import fsrs
-from .bank import OFFICIAL_PARTS, SECTIONS, QuestionBank
+from .bank import GRAMMAR_FIELDS, OFFICIAL_PARTS, SECTIONS, QuestionBank, grammar_problems
 from .topics import TOPICS_FILE, Topics, assign_groups
+
+DEFAULT_DB = Path(os.environ.get("LOCALAPPDATA", Path(__file__).resolve().parent.parent)) / "N2Daily" / "n2daily.sqlite3"
+INBOX_TEXT_MAX = 30
 
 TEST_PLANS = {
     10: {"kanji_reading": 2, "orthography": 1, "context": 2, "paraphrase": 1,
@@ -76,6 +80,15 @@ CREATE TABLE IF NOT EXISTS review_log (
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS grammar_inbox (
+    id INTEGER PRIMARY KEY,
+    text TEXT NOT NULL,
+    sentence TEXT NOT NULL,
+    translation TEXT,
+    source TEXT,
+    added_at TEXT NOT NULL,
+    UNIQUE (text, sentence)
 );
 """
 
@@ -422,6 +435,79 @@ class Store:
             cursor = self.connection.execute("DELETE FROM cards WHERE id = ?", (card_id,))
         if cursor.rowcount == 0:
             raise NotFound(f"card {card_id} not found")
+
+    def grammar_dictionary(self) -> list[dict]:
+        """Every grammar entry the app knows, one per pattern: the question banks first, then the user's own cards."""
+        entries: dict[str, dict] = {}
+        for question in self.bank.questions + self.bank.official:
+            for entry in question.get("grammar", []):
+                entries.setdefault(entry["pattern"], entry)
+        for row in self.connection.execute("SELECT data FROM cards WHERE kind = 'grammar'"):
+            data = json.loads(row["data"])
+            entries.setdefault(data["pattern"], data)
+        return list(entries.values())
+
+    def list_inbox(self) -> list[dict]:
+        return [dict(row) for row in self.connection.execute("SELECT * FROM grammar_inbox ORDER BY added_at, id")]
+
+    def add_to_inbox(self, text, sentence, translation, source) -> dict:
+        if not isinstance(text, str) or not text.strip() or len(text) > INBOX_TEXT_MAX:
+            raise BadRequest(f"text must be 1-{INBOX_TEXT_MAX} characters")
+        if not isinstance(sentence, str) or text not in sentence:
+            raise BadRequest("sentence must contain the text")
+        if not all(value is None or isinstance(value, str) for value in (translation, source)):
+            raise BadRequest("translation and source must be text")
+        with self.lock, self.connection:
+            self.connection.execute(
+                """INSERT INTO grammar_inbox(text, sentence, translation, source, added_at) VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT(text, sentence) DO NOTHING""",
+                (text, sentence, translation or None, source or None, to_text(self.clock())),
+            )
+        row = self.connection.execute(
+            "SELECT * FROM grammar_inbox WHERE text = ? AND sentence = ?", (text, sentence)
+        ).fetchone()
+        return dict(row)
+
+    def delete_inbox_item(self, item_id: int) -> None:
+        with self.lock, self.connection:
+            cursor = self.connection.execute("DELETE FROM grammar_inbox WHERE id = ?", (item_id,))
+        if cursor.rowcount == 0:
+            raise NotFound(f"inbox item {item_id} not found")
+
+    def fill_inbox(self, filled: list) -> dict:
+        """Turn filled inbox items into grammar cards: every item is checked first, then all are written or none."""
+        if not isinstance(filled, list):
+            raise BadRequest("expected a list of filled inbox items")
+        pending = {row["id"]: row for row in self.connection.execute("SELECT * FROM grammar_inbox")}
+        problems = []
+        seen_ids: set[int] = set()
+        for number, item in enumerate(filled, start=1):
+            if not isinstance(item, dict) or type(item.get("id")) is not int or item["id"] not in pending:
+                problems.append(f"item {number}: id is not in the inbox")
+                continue
+            if item["id"] in seen_ids:
+                problems.append(f"item {number}: inbox item {item['id']} is filled twice")
+            seen_ids.add(item["id"])
+            unknown = sorted(set(item) - {"id", *GRAMMAR_FIELDS})
+            if unknown:
+                problems.append(f"item {number}: unknown fields {unknown}")
+            problems.extend(f"item {number}: {problem}" for problem in grammar_problems(item))
+        if problems:
+            raise BadRequest("; ".join(problems))
+
+        added, already_in_deck = [], []
+        now = to_text(self.clock())
+        with self.lock, self.connection:
+            for item in filled:
+                data = {field: item[field] for field in GRAMMAR_FIELDS}
+                cursor = self.connection.execute(
+                    """INSERT INTO cards(kind, key, data, source_question, added_at) VALUES ('grammar', ?, ?, ?, ?)
+                       ON CONFLICT(key) DO NOTHING""",
+                    (card_key("grammar", data), json.dumps(data, ensure_ascii=False), pending[item["id"]]["source"], now),
+                )
+                (added if cursor.rowcount else already_in_deck).append(data["pattern"])
+                self.connection.execute("DELETE FROM grammar_inbox WHERE id = ?", (item["id"],))
+        return {"added": added, "already_in_deck": already_in_deck}
 
     def list_cards(self) -> list[dict]:
         now = self.clock()

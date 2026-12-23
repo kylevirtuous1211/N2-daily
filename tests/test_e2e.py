@@ -5,6 +5,8 @@ Only the clock is controllable, so we can travel through days of study.
 
 import json
 import random
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -17,7 +19,8 @@ from n2.bank import QuestionBank, strip_markup
 from n2.server import AppServer
 from n2.store import TEST_PLANS, Store
 
-QUESTIONS_DIR = Path(__file__).resolve().parent.parent / "content" / "questions"
+APP_DIR = Path(__file__).resolve().parent.parent
+QUESTIONS_DIR = APP_DIR / "content" / "questions"
 
 
 class Clock:
@@ -288,6 +291,109 @@ class EndToEndTest(unittest.TestCase):
         self.app.request("DELETE", f"/api/tests/{test['id']}")
         self.app.request("GET", f"/api/tests/{test['id']}", expect=404)
         self.assertIsNone(self.app.request("GET", "/api/summary")["unfinished_test"])
+
+    def test_grammar_dictionary_lists_every_bank_pattern_once_plus_own_cards(self):
+        patterns = [entry["pattern"] for entry in self.app.request("GET", "/api/grammar")]
+        bank_patterns = {entry["pattern"] for question in self.app.bank.questions for entry in question["grammar"]}
+        self.assertEqual(len(patterns), len(set(patterns)))
+        self.assertEqual(set(patterns), bank_patterns)
+
+        own = {**FILLED_GRAMMAR, "pattern": "〜ずにはいられない (own card)"}
+        self.app.request("POST", "/api/cards", {"kind": "grammar", "data": own})
+        self.assertIn(own, self.app.request("GET", "/api/grammar"))
+
+    def test_grammar_inbox_keeps_one_item_per_piece_and_sentence(self):
+        item = self.app.request("POST", "/api/inbox", INBOX_ITEM)
+        again = self.app.request("POST", "/api/inbox", INBOX_ITEM)
+        self.assertEqual(item["id"], again["id"])
+        self.assertEqual({key: item[key] for key in INBOX_ITEM}, INBOX_ITEM)
+        other = self.app.request("POST", "/api/inbox", {"text": "いられない", "sentence": "笑わずにはいられない。"})
+        self.assertIsNone(other["translation"])
+        self.assertEqual([entry["id"] for entry in self.app.request("GET", "/api/inbox")], [item["id"], other["id"]])
+
+        for bad in ({**INBOX_ITEM, "text": "泣く"}, {**INBOX_ITEM, "text": ""}, {**INBOX_ITEM, "text": "あ" * 31},
+                    {**INBOX_ITEM, "translation": 3}):
+            self.app.request("POST", "/api/inbox", bad, expect=400)
+        self.app.request("DELETE", f"/api/inbox/{other['id']}")
+        self.app.request("DELETE", f"/api/inbox/{other['id']}", expect=404)
+        self.assertEqual(len(self.app.request("GET", "/api/inbox")), 1)
+
+    def test_inbox_tool_fills_items_into_cards_while_the_app_runs(self):
+        item = self.app.request("POST", "/api/inbox", INBOX_ITEM)
+        exported = self.run_inbox_tool("export")
+        self.assertEqual(exported.returncode, 0, exported.stderr)
+        self.assertEqual([entry["text"] for entry in json.loads(exported.stdout)], [INBOX_ITEM["text"]])
+
+        broken = [{"id": item["id"], **FILLED_GRAMMAR}, {"id": item["id"] + 1, **FILLED_GRAMMAR}]
+        rejected = self.run_inbox_tool("import", broken)
+        self.assertEqual(rejected.returncode, 1)
+        self.assertIn("nothing imported", rejected.stderr)
+        self.assertEqual(len(self.app.request("GET", "/api/inbox")), 1, "one bad entry writes nothing")
+        self.assertEqual(self.app.request("GET", "/api/cards/keys"), [])
+        broken_furigana = [{"id": item["id"], **FILLED_GRAMMAR, "example": "笑{わら}わず{にはいられなかった。"}]
+        self.assertEqual(self.run_inbox_tool("import", broken_furigana).returncode, 1)
+
+        imported = self.run_inbox_tool("import", [{"id": item["id"], **FILLED_GRAMMAR}])
+        self.assertEqual(imported.returncode, 0, imported.stderr)
+        self.assertEqual(self.app.request("GET", "/api/inbox"), [])
+        study = self.app.request("GET", "/api/study")["cards"]
+        self.assertEqual([(card["kind"], card["data"]["pattern"]) for card in study], [("grammar", FILLED_GRAMMAR["pattern"])])
+        self.assertEqual(study[0]["source_question"], INBOX_ITEM["source"])
+
+        again = self.app.request("POST", "/api/inbox", {**INBOX_ITEM, "text": "いられなかった"})
+        repeated = self.run_inbox_tool("import", [{"id": again["id"], **FILLED_GRAMMAR}])
+        self.assertIn("already in the deck", repeated.stdout)
+        self.assertEqual(self.app.request("GET", "/api/inbox"), [])
+
+    def test_inbox_tool_reads_a_bom_and_reports_malformed_files(self):
+        item = self.app.request("POST", "/api/inbox", INBOX_ITEM)
+        entry = {"id": item["id"], **FILLED_GRAMMAR}
+        filled_path = Path(self.app.directory.name) / "filled.json"
+        valid = json.dumps([entry], ensure_ascii=False)
+        malformed = {
+            "invalid JSON": b"[{",
+            "not UTF-8": valid.encode("cp932", errors="replace"),
+            "list id": json.dumps([{**entry, "id": [item["id"]]}]).encode(),
+            "boolean id": json.dumps([{**entry, "id": True}]).encode(),
+            "missing file": None,
+        }
+        for name, content in malformed.items():
+            with self.subTest(name):
+                filled_path.unlink(missing_ok=True)
+                if content is not None:
+                    filled_path.write_bytes(content)
+                rejected = self.run_inbox_tool("import", filled_path)
+                self.assertEqual(rejected.returncode, 1)
+                self.assertTrue(rejected.stderr.startswith("nothing imported: "), rejected.stderr)
+                self.assertNotIn("Traceback", rejected.stderr)
+                self.assertEqual(len(self.app.request("GET", "/api/inbox")), 1)
+
+        filled_path.write_text(valid, encoding="utf-8-sig")
+        imported = self.run_inbox_tool("import", filled_path)
+        self.assertEqual(imported.returncode, 0, imported.stderr)
+        self.assertEqual(self.app.request("GET", "/api/cards/keys"), [f"grammar:{FILLED_GRAMMAR['pattern']}"])
+
+    def run_inbox_tool(self, command, filled=None):
+        arguments = [sys.executable, str(APP_DIR / "tools" / "grammar_inbox.py"), command]
+        if isinstance(filled, Path):
+            arguments.append(str(filled))
+        elif filled is not None:
+            filled_path = Path(self.app.directory.name) / "filled.json"
+            filled_path.write_text(json.dumps(filled, ensure_ascii=False), encoding="utf-8")
+            arguments.append(str(filled_path))
+        arguments += ["--db", str(Path(self.app.directory.name) / "test.sqlite3")]
+        return subprocess.run(arguments, capture_output=True, text=True, encoding="utf-8", timeout=120)
+
+
+INBOX_ITEM = {"text": "ずにはいられな", "sentence": "その話を聞いて、笑わずにはいられなかった。",
+              "translation": "Hearing that story, I couldn't help laughing.", "source": "gf-ex-001"}
+FILLED_GRAMMAR = {
+    "pattern": "〜ずにはいられない",
+    "meaning": "can't help doing, can't stop oneself from doing",
+    "formation": "Verb ない-form without ない + ずにはいられない (する → せずにはいられない)",
+    "example": "その話{はなし}を聞{き}いて、笑{わら}わずにはいられなかった。",
+    "example_translation": "Hearing that story, I couldn't help laughing.",
+}
 
 
 if __name__ == "__main__":

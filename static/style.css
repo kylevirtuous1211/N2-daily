@@ -229,6 +229,7 @@ a { color: var(--accent); }
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s, transform 0.2s;
+  z-index: 30;
 }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
@@ -380,6 +381,30 @@ rt { font-size: 0.55em; color: var(--ink-soft); font-weight: 400; letter-spacing
 .vocab-action { padding-top: 4px; }
 .in-deck { font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; }
 @media (max-width: 640px) { .vocab-item { grid-template-columns: 1fr; } }
+
+/* --- grammar lookup and inbox -------------------------------------------- */
+
+.lookup { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 20; width: min(680px, calc(100vw - 24px)); max-height: min(72vh, 620px); display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border: var(--border-panel) solid var(--frame); box-shadow: var(--shadow-panel); }
+.lookup[hidden] { display: none; }
+.lookup-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; }
+.lookup[data-state="results"] .lookup-head { border-bottom: var(--border-control) solid var(--frame); }
+.lookup-text { flex: 1; min-width: 0; font-size: 18px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lookup-body { overflow-y: auto; padding: 14px 16px 16px; }
+.lookup-inbox { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 14px; }
+.inbox-list { list-style: none; margin: 14px 0 0; padding: 0; border: var(--border-control) solid var(--frame); }
+.inbox-list li { display: grid; grid-template-columns: 150px 1fr auto; gap: 16px; align-items: center; padding: 10px 10px 10px 16px; }
+.inbox-list li + li { border-top: 1px solid var(--line); }
+.inbox-text { font-size: 17px; font-weight: 800; }
+.inbox-sentence { color: var(--ink-soft); }
+.inbox-sentence mark { background: var(--accent-soft); color: var(--ink); padding: 0 2px; }
+@media (max-width: 640px) {
+  .inbox-list li { grid-template-columns: 1fr auto; }
+  .inbox-sentence { grid-row: 2; }
+  .lookup .vocab-item { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; }
+  .lookup .vocab-body { grid-column: 1 / -1; grid-row: 2; }
+  .lookup .vocab-action { padding-top: 0; }
+  .lookup-body { padding: 12px; }
+}
 
 /* --- deck --------------------------------------------------------------- */
 
