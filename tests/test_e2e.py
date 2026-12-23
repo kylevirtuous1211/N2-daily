@@ -239,6 +239,18 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(summary["study_waiting"], 3)
         self.assertEqual(summary["due_now"] + summary["new_available"], 2, "the learning card is due within minutes, not yet")
 
+    def test_study_reports_deck_size_even_when_nothing_is_due(self):
+        self.assertEqual(self.app.request("GET", "/api/study")["deck_size"], 0)
+        _, review = self.take_test(size=10)
+        entries = [entry for item in review["questions"] for entry in item["vocab"]][:2]
+        ids = [self.app.request("POST", "/api/cards", {"kind": "vocab", "data": entry})["id"] for entry in entries]
+        self.app.request("POST", f"/api/cards/{ids[0]}/review", {"rating": 4})
+        self.assertEqual(self.app.request("GET", "/api/study")["deck_size"], 2, "scheduled and new cards both count")
+        self.app.request("POST", f"/api/cards/{ids[1]}/review", {"rating": 4})
+        queue = self.app.request("GET", "/api/study")
+        self.assertEqual((queue["cards"], queue["new_total"], queue["deck_size"]), ([], 0, 2))
+        self.assertEqual(self.app.request("GET", "/api/summary")["deck_size"], 2)
+
     def test_new_card_daily_limit(self):
         self.app.request("PATCH", "/api/settings", {"new_cards_per_day": 2})
         _, review = self.take_test(size=10)

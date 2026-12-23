@@ -480,7 +480,12 @@ class Store:
 
         cards = [self._study_view(row, now, scheduler, groups) for row in due_rows + new_rows]
         total_new = self.connection.execute("SELECT COUNT(*) FROM cards WHERE state = 'new'").fetchone()[0]
-        return {"cards": cards, "new_remaining_today": len(new_rows), "new_total": total_new}
+        return {
+            "cards": cards,
+            "new_remaining_today": len(new_rows),
+            "new_total": total_new,
+            "deck_size": len(rows) + total_new,
+        }
 
     def _new_cards_by_group(self, groups: dict[int, dict]) -> list[sqlite3.Row]:
         """New cards one group at a time, so related words are learned together.
@@ -554,7 +559,7 @@ class Store:
             "today_tests": [test for test in tests if test["local_date"] == today],
             "unfinished_test": next((test for test in tests if not test["submitted_at"] and test["kind"] == "daily"), None),
             "streak": streak,
-            "deck_size": self.connection.execute("SELECT COUNT(*) FROM cards").fetchone()[0],
+            "deck_size": queue["deck_size"],
             "due_now": due_now,
             "new_available": queue["new_remaining_today"],
             "study_waiting": len(queue["cards"]),
