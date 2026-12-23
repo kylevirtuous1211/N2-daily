@@ -45,7 +45,7 @@ The server stops by itself 15 minutes after the window is closed.
   Press **+ Deck** next to words you don't know, or add all words from your mistakes at once.
   Right is marked ○ on ink and wrong × on red, here and on the Good and Again buttons in Study.
 - **Look up grammar** - select any part of a Japanese sentence on the review page or on the back of a flashcard, then press **Look up**.
-  The app lists the grammar patterns from its question bank that best match your selection, even a conjugated form, and **+ Deck** makes one a grammar card.
+  The app lists the grammar patterns from its question bank and your own grammar cards that best match your selection, even a conjugated form, and **+ Deck** makes one a grammar card.
   If none fits, **Save to inbox** keeps the piece with its sentence in the **Grammar inbox** on the Deck page.
   Nothing runs in the background to explain it: ask Claude to fill your grammar inbox, and it writes the entries and imports them with `tools/grammar_inbox.py`.
 - **Deck** - list of saved words with their current predicted recall, search and filters, and review settings.
